@@ -2,6 +2,8 @@ import express, { NextFunction, Request, Response } from "express";
 import { API_CONFIG } from "./config.js";
 
 const app = express();
+const apiRouter = express.Router();
+const adminRouter = express.Router();
 const PORT = 8080;
 
 function middlewareLogResponses(req: Request, res: Response, next: NextFunction) {
@@ -14,7 +16,7 @@ function middlewareLogResponses(req: Request, res: Response, next: NextFunction)
 }
 
 function middlewareMetricsInc(req: Request, res: Response, next: NextFunction) {
-  if (req.url.startsWith("/app/")) {
+  if (req.url.startsWith("/app") || req.url === "/api") {
     API_CONFIG.fileserverHits += 1;
   }
   next();
@@ -26,8 +28,13 @@ function handlerReadiness(req: Request, res: Response) {
 }
 
 function handleMetrics(req: Request, res: Response) {
-  res.set("Content-Type", "text/plain; charset=utf-8");
-  res.send(`Hits: ${API_CONFIG.fileserverHits}`);
+  res.set("Content-Type", "text/html; charset=utf-8");
+  res.send(`<html>
+  <body>
+    <h1>Welcome, Chirpy Admin</h1>
+    <p>Chirpy has been visited ${API_CONFIG.fileserverHits} times!</p>
+  </body>
+</html>`);
 }
 
 function handleResetMetrics(req: Request, res: Response) {
@@ -36,13 +43,62 @@ function handleResetMetrics(req: Request, res: Response) {
   res.send("Metrics reset");
 }
 
+function handleValidateChirp(req: Request, res: Response) {
+  const { body } = req.body as { body: string };
+
+  if (!body) {
+    res.status(400).json({ error: "Invalid request" });
+    return;
+  }
+
+  if (body.length > 140) {
+    res.status(400).json({ error: "Chirp is too long" });
+    return;
+  }
+
+  if (body.length === 0) {
+    res.status(400).json({ error: "Chirp cannot be empty" });
+    return;
+  }
+
+  const cleanedBody = replaceProfneWords(body);
+
+  res.status(200).json({ cleanedBody });
+}
+
+function replaceProfneWords(text: string): string {
+  const profaneWords = ["kerfuffle", "sharbert", "fornax"];
+  let cleanedText = text;
+
+  for (const word of profaneWords) {
+    const regex = new RegExp(`\\b${word}\\b`, "gi");
+    cleanedText = cleanedText.replace(regex, "****");
+  }
+
+  return cleanedText;
+}
+
+function errorMiddleware(err: Error, req: Request, res: Response, next: NextFunction) {
+  console.error("Error occurred:", err);
+  res.status(500).json({ error: "Internal Server Error" });
+}
 
 app.use(middlewareLogResponses);
 app.use(middlewareMetricsInc);
+app.use(express.json());
 app.use("/app", express.static("./src/app"));
-app.get("/healthz", handlerReadiness);
-app.get("/metrics", handleMetrics);
-app.get("/reset", handleResetMetrics);
+
+apiRouter.get("/healthz", handlerReadiness);
+apiRouter.post("/validate_chirp", handleValidateChirp);
+
+
+adminRouter.get("/metrics", handleMetrics);
+adminRouter.post("/reset", handleResetMetrics);
+
+app.use("/api", apiRouter);
+app.use("/admin", adminRouter);
+
+app.use(errorMiddleware);
 
 app.listen(PORT, () => {
   console.log(`Server is running at http://localhost:${PORT}`);
