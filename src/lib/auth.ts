@@ -2,6 +2,7 @@
 import argon2 from "argon2";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import { ForbiddenError } from "../errors.js";
+import { Request } from "express";
 
 export type payload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
 
@@ -31,4 +32,14 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function checkPasswordHash(password: string, hash: string): Promise<boolean> {
   return argon2.verify(hash, password);
+}
+
+export function getBearerToken(req: Request): string {
+  const authHeader = req.headers["authorization"];
+
+  if(!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new ForbiddenError("Missing or invalid Authorization header");
+  }
+
+  return authHeader.split(" ")[1];
 }

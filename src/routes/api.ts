@@ -3,6 +3,7 @@ import { BadRequestError, NotFoundError } from "../errors.js";
 import { createUser, loginUser } from "../db/queries/users.js";
 import { createChirp, getAllChirps, getChirpById } from "../db/queries/chirps.js";
 import { hashPassword } from "../lib/auth.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
 
 export const apiRouter = express.Router();
 
@@ -69,6 +70,8 @@ async function handleCreateChirp(req: Request, res: Response) {
     throw new BadRequestError("Body and userId are required");
   }
 
+
+
   validateChirpBody(body);
 
   const cleanedBody = replaceProfaneWords(body);
@@ -77,13 +80,14 @@ async function handleCreateChirp(req: Request, res: Response) {
 }
 
 async function handleLogin(req: Request, res: Response) {
-  const { email, password } = req.body as { email: string; password: string };
+  const { email, password, expiresInSeconds = 3600 } = req.body as { email: string; password: string, expiresInSeconds?: number };
 
   if (!email || !password) {
     throw new BadRequestError("Email and password are required");
   }
 
-  const user = await loginUser(email, password);
+  const cappedExpiry = Math.min(expiresInSeconds, 3600);
+  const user = await loginUser(email, password, cappedExpiry);
   res.status(200).json(user);
   
 }
@@ -102,5 +106,5 @@ apiRouter.get("/healthz", handlerReadiness);
 apiRouter.post("/users", wrapAsync(handleCreateUser));
 apiRouter.get("/chirps", wrapAsync(handleGetChirps));
 apiRouter.get("/chirps/:id", wrapAsync(handleGetChirpById));
-apiRouter.post("/chirps", wrapAsync(handleCreateChirp));
+apiRouter.post("/chirps", authMiddleware, wrapAsync(handleCreateChirp));
 apiRouter.post("/login", wrapAsync(handleLogin));
