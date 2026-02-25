@@ -2,8 +2,12 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "../index.js";
 import { NewChirp, chirps } from "../schema.js";
 
-export async function getAllChirps() {
-  return db.select().from(chirps).orderBy(asc(chirps.createdAt));
+export async function getAllChirps(authorId?: string) {
+  const query = db.select().from(chirps);
+  if (authorId) {
+    return query.where(eq(chirps.userId, authorId)).orderBy(asc(chirps.createdAt));
+  }
+  return query.orderBy(asc(chirps.createdAt));
 }
 
 export async function getChirpById(id: string) {

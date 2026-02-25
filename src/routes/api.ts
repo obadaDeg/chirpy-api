@@ -79,8 +79,12 @@ async function handleUpdateUser(req: Request, res: Response) {
   res.status(200).json(userWithoutPassword);
 }
 
-async function handleGetChirps(_req: Request, res: Response) {
-  const chirps = await getAllChirps();
+async function handleGetChirps(req: Request, res: Response) {
+  const { authorId, sort } = req.query as { authorId?: string; sort?: string };
+  const chirps = await getAllChirps(authorId);
+  if (sort === "desc") {
+    chirps.reverse();
+  }
   res.status(200).json(chirps);
 }
 
