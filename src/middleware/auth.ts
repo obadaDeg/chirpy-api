@@ -7,19 +7,19 @@ export type payload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
 
 export function makeJWT(userID: string, expiresIn: number, secret: string): string {
   const payload: payload = {
-    sub: "chirpy",
-    iss: userID,
+    iss: "chirpy",
+    sub: userID,
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + expiresIn,
   };
 
-  return jwt.sign({ userID }, secret, { expiresIn });
+  return jwt.sign(payload, secret);
 }
 
 export function validateJWT(tokenString: string, secret: string): string {
     try {
         const decoded = jwt.verify(tokenString, secret) as payload;
-        return decoded.iss as string;
+        return decoded.sub as string;
     } catch (err) {
         throw new ForbiddenError("Invalid token");
     }
