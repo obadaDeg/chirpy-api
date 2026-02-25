@@ -8,40 +8,40 @@ This is the **3rd project** in the **7th course** of the [Foothill Training plan
 
 Chirpy is a backend API that powers a microblogging platform. Users can register, post short messages ("chirps"), authenticate using JWTs and refresh tokens, and be upgraded to Chirpy Red membership via webhook events. The project covers core HTTP server concepts — routing, middleware, authentication, authorization, and database integration — without any frontend.
 
-### Course Chapters
+### Project Progression
 
-**Chapter 1 - HTTP Server Basics**
+**Milestone 1 — HTTP Server Basics**
 - Express.js server setup with TypeScript and ESM modules
 - Static file serving for the admin dashboard
 - Readiness check endpoint (`GET /api/healthz`)
 - Admin metrics endpoint to track file server hits
 
-**Chapter 2 - Users & Chirps**
+**Milestone 2 — Users & Chirps**
 - PostgreSQL database with Drizzle ORM
 - User creation with Argon2 password hashing
 - Chirp CRUD (create, read, delete)
 - Profanity filtering on chirp content (`kerfuffle`, `sharbert`, `fornax` → `****`)
 - 140-character chirp length limit
 
-**Chapter 3 - Authentication**
+**Milestone 3 — Authentication**
 - JWT access tokens (1-hour expiry) with `jsonwebtoken`
 - 60-day refresh tokens stored in the database (cryptographically random hex strings)
 - Login endpoint returning both access and refresh tokens
 - Token refresh (`POST /api/refresh`) and revocation (`POST /api/revoke`)
 - `authMiddleware` using `res.locals` for safe auth data passing across middleware
 
-**Chapter 4 - Authorization**
+**Milestone 4 — Authorization**
 - Protected routes for creating/deleting chirps and updating user details
 - Ownership enforcement: users can only delete their own chirps
 - User profile updates (email and/or password) behind JWT auth
 
-**Chapter 5 - Webhooks & Membership**
+**Milestone 5 — Webhooks & Membership**
 - Polka payment webhook (`POST /api/polka/webhooks`) to upgrade users to Chirpy Red
 - API key authentication for webhook security
 - Idempotent webhook handling (`user.upgraded` event)
 - `isChirpyRed` boolean field on the users table
 
-**Chapter 6 - Filtering & Sorting**
+**Milestone 6 — Filtering & Sorting**
 - Filter chirps by author (`?authorId=<uuid>`)
 - Sort chirps by creation date (`?sort=asc|desc`)
 - DB-level filtering for author, in-memory sort for flexibility
