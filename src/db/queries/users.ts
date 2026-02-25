@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../index.js";
 import { NewUser, users } from "../schema.js";
-import { checkPasswordHash } from "../../middleware/auth.js";
+import { checkPasswordHash } from "../../lib/auth.js";
 import { UnauthorizedError } from "../../errors.js";
 
 export async function deleteAllUsers() {

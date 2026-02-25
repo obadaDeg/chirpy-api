@@ -17,12 +17,12 @@ export function makeJWT(userID: string, expiresIn: number, secret: string): stri
 }
 
 export function validateJWT(tokenString: string, secret: string): string {
-    try {
-        const decoded = jwt.verify(tokenString, secret) as payload;
-        return decoded.sub as string;
-    } catch (err) {
-        throw new ForbiddenError("Invalid token");
-    }
+  try {
+    const decoded = jwt.verify(tokenString, secret) as payload;
+    return decoded.sub as string;
+  } catch (err) {
+    throw new ForbiddenError("Invalid token");
+  }
 }
 
 export async function hashPassword(password: string): Promise<string> {

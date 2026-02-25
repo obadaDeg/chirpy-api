@@ -2,7 +2,7 @@ import express, { Request, Response } from "express";
 import { BadRequestError, NotFoundError } from "../errors.js";
 import { createUser, loginUser } from "../db/queries/users.js";
 import { createChirp, getAllChirps, getChirpById } from "../db/queries/chirps.js";
-import { hashPassword } from "../middleware/auth.js";
+import { hashPassword } from "../lib/auth.js";
 
 export const apiRouter = express.Router();
 
