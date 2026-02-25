@@ -1,7 +1,8 @@
 import express, { Request, Response } from "express";
 import { BadRequestError, NotFoundError } from "../errors.js";
-import { createUser } from "../db/queries/users.js";
+import { createUser, loginUser } from "../db/queries/users.js";
 import { createChirp, getAllChirps, getChirpById } from "../db/queries/chirps.js";
+import { hashPassword } from "../middleware/auth.js";
 
 export const apiRouter = express.Router();
 
@@ -32,14 +33,17 @@ function handlerReadiness(req: Request, res: Response) {
 }
 
 async function handleCreateUser(req: Request, res: Response) {
-  const { email } = req.body as { email: string };
+  const { email, password } = req.body as { email: string; password: string };
 
-  if (!email) {
-    throw new BadRequestError("Email is required");
+  if (!email || !password) {
+    throw new BadRequestError("Email and password are required");
   }
 
-  const result = await createUser({ email });
-  res.status(201).json(result);
+  const hashedPassword = await hashPassword(password);
+
+  const result = await createUser({ email, hashedPassword });
+  const { hashedPassword: _, ...userWithoutPassword } = result;
+  res.status(201).json(userWithoutPassword);
 }
 
 async function handleGetChirps(_req: Request, res: Response) {
@@ -72,6 +76,18 @@ async function handleCreateChirp(req: Request, res: Response) {
   res.status(201).json(result);
 }
 
+async function handleLogin(req: Request, res: Response) {
+  const { email, password } = req.body as { email: string; password: string };
+
+  if (!email || !password) {
+    throw new BadRequestError("Email and password are required");
+  }
+
+  const user = await loginUser(email, password);
+  res.status(200).json(user);
+  
+}
+
 function wrapAsync(fn: (req: Request, res: Response) => Promise<void>) {
   return async (req: Request, res: Response, next: (err?: unknown) => void) => {
     try {
@@ -87,3 +103,4 @@ apiRouter.post("/users", wrapAsync(handleCreateUser));
 apiRouter.get("/chirps", wrapAsync(handleGetChirps));
 apiRouter.get("/chirps/:id", wrapAsync(handleGetChirpById));
 apiRouter.post("/chirps", wrapAsync(handleCreateChirp));
+apiRouter.post("/login", wrapAsync(handleLogin));
