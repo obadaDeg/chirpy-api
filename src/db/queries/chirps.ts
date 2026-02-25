@@ -19,3 +19,7 @@ export async function createChirp(chirp: NewChirp) {
   return result;
 }
 
+export async function deleteChirp(id: string) {
+  await db.delete(chirps).where(eq(chirps.id, id));
+}
+

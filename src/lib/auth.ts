@@ -45,6 +45,16 @@ export function getBearerToken(req: Request): string {
   return authHeader.split(" ")[1];
 }
 
+export function getAPIKey(req: Request): string {
+  const authHeader = req.headers["authorization"];
+
+  if (!authHeader || !authHeader.startsWith("ApiKey ")) {
+    throw new UnauthorizedError("Missing or invalid Authorization header");
+  }
+
+  return authHeader.split(" ")[1];
+}
+
 export function makeRefreshToken() {
   return crypto.randomBytes(32).toString("hex");
 }
