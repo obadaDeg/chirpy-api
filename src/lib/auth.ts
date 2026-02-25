@@ -1,8 +1,9 @@
 
 import argon2 from "argon2";
 import jwt, { JwtPayload } from "jsonwebtoken";
-import { ForbiddenError } from "../errors.js";
+import { UnauthorizedError } from "../errors.js";
 import { Request } from "express";
+import crypto from "crypto";
 
 export type payload = Pick<JwtPayload, "iss" | "sub" | "iat" | "exp">;
 
@@ -22,7 +23,7 @@ export function validateJWT(tokenString: string, secret: string): string {
     const decoded = jwt.verify(tokenString, secret) as payload;
     return decoded.sub as string;
   } catch (err) {
-    throw new ForbiddenError("Invalid token");
+    throw new UnauthorizedError("Invalid token");
   }
 }
 
@@ -38,8 +39,12 @@ export function getBearerToken(req: Request): string {
   const authHeader = req.headers["authorization"];
 
   if(!authHeader || !authHeader.startsWith("Bearer ")) {
-    throw new ForbiddenError("Missing or invalid Authorization header");
+    throw new UnauthorizedError("Missing or invalid Authorization header");
   }
 
   return authHeader.split(" ")[1];
+}
+
+export function makeRefreshToken() {
+  return crypto.randomBytes(32).toString("hex");
 }

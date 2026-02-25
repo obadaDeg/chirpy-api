@@ -2,8 +2,10 @@ import express, { Request, Response } from "express";
 import { BadRequestError, NotFoundError } from "../errors.js";
 import { createUser, loginUser } from "../db/queries/users.js";
 import { createChirp, getAllChirps, getChirpById } from "../db/queries/chirps.js";
-import { hashPassword } from "../lib/auth.js";
+import { getBearerToken, hashPassword, makeJWT } from "../lib/auth.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
+import { getUserFromRefreshToken, revokeRefreshToken } from "../db/queries/refreshTokens.js";
+import { config } from "../config.js";
 
 export const apiRouter = express.Router();
 
@@ -70,8 +72,6 @@ async function handleCreateChirp(req: Request, res: Response) {
     throw new BadRequestError("Body and userId are required");
   }
 
-
-
   validateChirpBody(body);
 
   const cleanedBody = replaceProfaneWords(body);
@@ -80,16 +80,27 @@ async function handleCreateChirp(req: Request, res: Response) {
 }
 
 async function handleLogin(req: Request, res: Response) {
-  const { email, password, expiresInSeconds = 3600 } = req.body as { email: string; password: string, expiresInSeconds?: number };
+  const { email, password } = req.body as { email: string; password: string };
 
   if (!email || !password) {
     throw new BadRequestError("Email and password are required");
   }
 
-  const cappedExpiry = Math.min(expiresInSeconds, 3600);
-  const user = await loginUser(email, password, cappedExpiry);
+  const user = await loginUser(email, password);
   res.status(200).json(user);
-  
+}
+
+async function handleRefreshToken(req: Request, res: Response) {
+  const refreshToken = getBearerToken(req);
+  const user = await getUserFromRefreshToken(refreshToken);
+  const token = makeJWT(user.id, 3600, config.api.jwtSecret);
+  res.status(200).json({ token });
+}
+
+async function handleRevokeToken(req: Request, res: Response) {
+  const refreshToken = getBearerToken(req);
+  await revokeRefreshToken(refreshToken);
+  res.status(204).send();
 }
 
 function wrapAsync(fn: (req: Request, res: Response) => Promise<void>) {
@@ -108,3 +119,5 @@ apiRouter.get("/chirps", wrapAsync(handleGetChirps));
 apiRouter.get("/chirps/:id", wrapAsync(handleGetChirpById));
 apiRouter.post("/chirps", authMiddleware, wrapAsync(handleCreateChirp));
 apiRouter.post("/login", wrapAsync(handleLogin));
+apiRouter.post("/refresh", wrapAsync(handleRefreshToken));
+apiRouter.post("/revoke", wrapAsync(handleRevokeToken));
