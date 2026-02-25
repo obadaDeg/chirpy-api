@@ -1,12 +1,9 @@
 import express, { Request, Response } from "express";
-import { BadRequestError } from "../errors.js";
+import { BadRequestError, NotFoundError } from "../errors.js";
+import { createUser } from "../db/queries/users.js";
+import { createChirp, getAllChirps, getChirpById } from "../db/queries/chirps.js";
 
 export const apiRouter = express.Router();
-
-function handlerReadiness(req: Request, res: Response) {
-  res.set("Content-Type", "text/plain; charset=utf-8");
-  res.send("OK");
-}
 
 function replaceProfaneWords(text: string): string {
   const profaneWords = ["kerfuffle", "sharbert", "fornax"];
@@ -20,32 +17,73 @@ function replaceProfaneWords(text: string): string {
   return cleanedText;
 }
 
-function handleValidateChirp(req: Request, res: Response) {
-  const { body } = req.body as { body: string };
-
-  if (!body) {
-    res.status(400).json({ error: "Invalid request" });
-    return;
-  }
-
+function validateChirpBody(body: string) {
   if (body.length > 140) {
     throw new BadRequestError("Chirp is too long. Max length is 140");
   }
-
   if (body.length === 0) {
-    res.status(400).json({ error: "Chirp cannot be empty" });
-    return;
+    throw new BadRequestError("Chirp cannot be empty");
+  }
+}
+
+function handlerReadiness(req: Request, res: Response) {
+  res.set("Content-Type", "text/plain; charset=utf-8");
+  res.send("OK");
+}
+
+async function handleCreateUser(req: Request, res: Response) {
+  const { email } = req.body as { email: string };
+
+  if (!email) {
+    throw new BadRequestError("Email is required");
   }
 
+  const result = await createUser({ email });
+  res.status(201).json(result);
+}
+
+async function handleGetChirps(_req: Request, res: Response) {
+  const chirps = await getAllChirps();
+  res.status(200).json(chirps);
+}
+
+async function handleGetChirpById(req: Request, res: Response) {
+  const id = req.params["id"] as string;
+  const chirp = await getChirpById(id);
+
+  if (!chirp) {
+    throw new NotFoundError("Chirp not found");
+  }
+
+  res.status(200).json(chirp);
+}
+
+async function handleCreateChirp(req: Request, res: Response) {
+  const { body, userId } = req.body as { body: string; userId: string };
+
+  if (!body || !userId) {
+    throw new BadRequestError("Body and userId are required");
+  }
+
+  validateChirpBody(body);
+
   const cleanedBody = replaceProfaneWords(body);
-  res.status(200).json({ cleanedBody });
+  const result = await createChirp({ body: cleanedBody, userId });
+  res.status(201).json(result);
+}
+
+function wrapAsync(fn: (req: Request, res: Response) => Promise<void>) {
+  return async (req: Request, res: Response, next: (err?: unknown) => void) => {
+    try {
+      await fn(req, res);
+    } catch (err) {
+      next(err);
+    }
+  };
 }
 
 apiRouter.get("/healthz", handlerReadiness);
-apiRouter.post("/validate_chirp", async (req, res, next) => {
-  try {
-    await handleValidateChirp(req, res);
-  } catch (err) {
-    next(err);
-  }
-});
+apiRouter.post("/users", wrapAsync(handleCreateUser));
+apiRouter.get("/chirps", wrapAsync(handleGetChirps));
+apiRouter.get("/chirps/:id", wrapAsync(handleGetChirpById));
+apiRouter.post("/chirps", wrapAsync(handleCreateChirp));
